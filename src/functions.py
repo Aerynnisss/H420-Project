@@ -136,3 +136,90 @@ def evaluate_classifier(model, X, y, name="Classifier"):
     print(f"TNR:          {tn / (tn + fp) * 100:.2f}%")
     print(f"FPR:          {fp / (fp + tn) * 100:.2f}%")
     print(f"FNR:          {fn / (fn + tp) * 100:.2f}%")
+
+
+#############################
+#          Fairness         #
+#############################
+    
+from fairlearn.postprocessing import ThresholdOptimizer
+
+def protected_groups(X):
+    #returns a dataframe with the two protected attributes as readable labels
+    return pd.DataFrame({
+        "sex": X["sex"],
+        "age": X["age"].map({0: "<40", 1: ">=40"})
+    }, index=X.index)
+    
+def make_fair(model, X_fit, y_fit, sensitive_fit, constraint="true_positive_rate_parity"):
+    #post-processing: one threshold per group, on top of an already trained model
+    fair_model = ThresholdOptimizer(
+        estimator=model,
+        constraints=constraint,
+        objective="accuracy_score",
+        prefit=True,
+        predict_method="predict_proba"
+    )
+    fair_model.fit(X_fit, y_fit, sensitive_features=sensitive_fit)
+    return fair_model
+    
+#group labels used by the fair classifier: the 4 Sex x Age groups
+def sex_age(groups):
+    return groups[["sex", "age"]]
+
+#############################
+#          Privacy          #
+#############################
+    
+import numpy as np
+    
+EPSILON_PRIVATE = 1
+
+EPSILONS = [0.1, 0.5, 1, 2, 5, 10]
+K = 4  #number of possible answers: 2 ages x 2 sexes
+
+
+def encode(age, sex):
+    """(age, sex) -> one code between 0 and 3
+    0 = (<40, Female), 1 = (<40, Male), 2 = (>=40, Female), 3 = (>=40, Male)"""
+    return 2 * age + (sex == "Male").astype(int)
+
+
+def decode(codes):
+    """code between 0 and 3 -> (age, sex)"""
+    age = codes // 2
+    sex = np.where(codes % 2 == 1, "Male", "Female")
+    return age, sex
+
+
+def probabilities(epsilon):
+    """p = probability to tell the truth, q = probability to give one specific other answer"""
+    p = np.exp(epsilon) / (np.exp(epsilon) + K - 1)
+    q = 1 / (np.exp(epsilon) + K - 1)
+    return p, q
+
+
+def randomized_response(codes, epsilon, rng):
+    """Generalized randomized response: each person keeps their true code with probability p,
+    otherwise they report one of the 3 other codes at random."""
+    p, q = probabilities(epsilon)
+
+    #True = this person tells the truth
+    keep = rng.random(len(codes)) < p
+
+    #adding 1, 2 or 3 (modulo 4) always gives a different code, each with the same probability
+    other = (codes + rng.integers(1, K, size=len(codes))) % K
+
+    return np.where(keep, codes, other)
+
+
+def make_private_data(X, epsilon, seed=SEED):
+    """Copy of X where age and sex are replaced by their randomized values (same index as X)."""
+    rng = np.random.default_rng(seed)
+
+    true_codes = encode(X["age"].to_numpy(), X["sex"].to_numpy())
+    noisy_codes = randomized_response(true_codes, epsilon, rng)
+
+    X_private = X.copy()
+    X_private["age"], X_private["sex"] = decode(noisy_codes)
+    return X_private
