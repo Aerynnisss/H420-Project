@@ -176,8 +176,8 @@ def tpr_difference(y_true, y_pred, sensitive):
         sensitive_features=sensitive
     ).difference()
 
-def print_tpr(y_test, y_pred, groups_test):
-    print("Equal opportunity (TPR difference) of the classifier on the test set:")
+def print_tpr(y_test, y_pred, groups_test, title=""):
+    print(f"Equal opportunity (TPR difference) of the {title} classifier on the test set:")
     print(f"  Sex:       {tpr_difference(y_test, y_pred, groups_test['sex']):.3f}")
     print(f"  Age:       {tpr_difference(y_test, y_pred, groups_test['age']):.3f}")
     print(f"  Sex x Age: {tpr_difference(y_test, y_pred, groups_test[['sex', 'age']]):.3f}")
