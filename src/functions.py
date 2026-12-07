@@ -6,6 +6,8 @@ from sklearn.model_selection import train_test_split
 
 SEED = 42
 
+data_path = Path.cwd() / "adult" / "adult.data"
+
 columns = [
     "age", "workclass", "fnlwgt", "education",
     "education_num", "marital_status", "occupation",
@@ -15,8 +17,6 @@ columns = [
 ]
 
 def load_adult_data():
-    data_path = Path.cwd() / "adult" / "adult.data"
-
     df = pd.read_csv(
         data_path,
         names=columns,
@@ -238,3 +238,42 @@ def make_private_data(X, epsilon, seed=SEED):
     X_private = X.copy()
     X_private["age"], X_private["sex"] = decode(noisy_codes)
     return X_private
+
+#############################
+#       Explainability      #
+#############################
+
+def preprocess_for_explainability():
+    feature_names = [
+        "age", "Workclass", "Education", "Occupation", "Relationship",
+        "Race", "sex", "Capital Gain", "Capital Loss", "Hours per week", "Country",
+        "label"
+    ]
+
+    df = pd.DataFrame(
+        np.genfromtxt(data_path, delimiter=", ", dtype=str, usecols=(0, 1, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14)),
+        columns=feature_names
+    )
+
+    # Drop missing values denoted as '?'
+    df = df.replace("?", np.nan).dropna().reset_index(drop=True)
+
+    for col in ["age", "Capital Gain", "Capital Loss", "Hours per week"]:
+        df[col] = df[col].astype(int)
+
+    # Discretize Age and Hours per week into interpretable bins
+    # df["age"] = pd.cut(df["age"], bins=[16, 35, 90], labels=["Younger", "Older"]).astype(str)
+    df["age"] = (df["age"] >= 40).astype(int)
+    df["Hours per week"] = pd.cut(
+        x=df["Hours per week"],
+        bins=[0.9, 25, 39, 40, 55, 100],
+        labels=["PartTime", "MidTime", "FullTime", "OverTime", "Excessive"]
+    ).astype(str)
+
+    # Replace "Husband" and "Wife" values with the unisex "Married"
+    df["Relationship"] = df["Relationship"].replace({"Husband": "Married", "Wife": "Married"})
+
+    # Binary target: 1 for >50K, 0 for <=50K
+    df["label"] = (df["label"] == ">50K").astype(int)
+
+    return df.drop(columns=["label"]), df["label"]
