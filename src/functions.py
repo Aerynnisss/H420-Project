@@ -143,6 +143,7 @@ def evaluate_classifier(model, X, y, name="Classifier"):
 #############################
     
 from fairlearn.postprocessing import ThresholdOptimizer
+from fairlearn.metrics import MetricFrame, true_positive_rate
 
 def protected_groups(X):
     #returns a dataframe with the two protected attributes as readable labels
@@ -166,6 +167,20 @@ def make_fair(model, X_fit, y_fit, sensitive_fit, constraint="true_positive_rate
 #group labels used by the fair classifier: the 4 Sex x Age groups
 def sex_age(groups):
     return groups[["sex", "age"]]
+
+def tpr_difference(y_true, y_pred, sensitive):
+    return MetricFrame(
+        metrics=true_positive_rate,
+        y_true=y_true,
+        y_pred=y_pred,
+        sensitive_features=sensitive
+    ).difference()
+
+def print_tpr(y_test, y_pred, groups_test):
+    print("Equal opportunity (TPR difference) of the classifier on the test set:")
+    print(f"  Sex:       {tpr_difference(y_test, y_pred, groups_test['sex']):.3f}")
+    print(f"  Age:       {tpr_difference(y_test, y_pred, groups_test['age']):.3f}")
+    print(f"  Sex x Age: {tpr_difference(y_test, y_pred, groups_test[['sex', 'age']]):.3f}")
 
 #############################
 #          Privacy          #
