@@ -243,6 +243,13 @@ def make_private_data(X, epsilon, seed=SEED):
 #       Explainability      #
 #############################
 
+feature_cols = [
+    "age", "Workclass", "Education", "Occupation", "Relationship",
+    "Race", "sex", "Capital Gain", "Capital Loss", "Hours per week", "Country"
+]
+
+class_names = ["<=50K", ">50K"]
+
 def preprocess_for_explainability():
     feature_names = [
         "age", "Workclass", "Education", "Occupation", "Relationship",
