@@ -74,6 +74,7 @@ notebook_shim==0.2.4
 numba==0.68.1
 numpy==2.4.6
 nvidia-ml-py==13.615.71
+openai==3.66.0
 overrides==7.7.0
 packaging==26.3
 pandas==3.1.1
