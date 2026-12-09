@@ -1,10 +1,9 @@
-"""Ask a locally served LLM (Ollama) for the metadata of a research paper.
+"""Ask a locally served LLM (Ollama) to explain a prediction in plain language (Part 7).
 
 The LLM is called through Ollama's OpenAI-compatible API, so we can use the
 official `openai` Python package with a local base URL.
 """
 
-import json
 import os
 from typing import cast
 
@@ -25,16 +24,16 @@ Do not invent information that is not present in the data.
 The SHAP values are in raw model-output units, not probabilities."""
 
 
-def ask_llm(explanation_json: str) -> str:
-    """Send the paper to the local LLM and return its raw text answer."""
+def ask_llm(explanation_json: str, system_prompt: str = SYSTEM_PROMPT, temperature: float = 0.2) -> str:
+    """Send the explanation to the local LLM and return its text answer."""
     client = OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama")  # key is ignored by Ollama
     response = client.chat.completions.create(
         model=LLM_MODEL,
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": explanation_json},
         ],
-        response_format={"type": "text"},  # JSON mode
-        temperature=0.2,  # low temperature = more stable answers
+        response_format={"type": "text"},  # plain text answer
+        temperature=temperature,  # low temperature = more stable answers
     )
     return cast(str, response.choices[0].message.content)
