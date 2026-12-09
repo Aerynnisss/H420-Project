@@ -243,20 +243,17 @@ def make_private_data(X, epsilon, seed=SEED):
 #       Explainability      #
 #############################
 
-feature_cols = [
-    "age", "Workclass", "Education", "Occupation", "Relationship",
-    "Race", "sex", "Capital Gain", "Capital Loss", "Hours per week", "Country"
+
+feature_names = [
+    "age", "workclass", "education", "occupation", "relationship",
+    "race", "sex", "capital_gain", "capital_loss", "hours_per_week", "native_country",
+    "income"
 ]
+feature_cols = feature_names[:len(feature_names)-1]
 
 class_names = ["<=50K", ">50K"]
 
 def preprocess_for_explainability():
-    feature_names = [
-        "age", "Workclass", "Education", "Occupation", "Relationship",
-        "Race", "sex", "Capital Gain", "Capital Loss", "Hours per week", "Country",
-        "label"
-    ]
-
     df = pd.DataFrame(
         np.genfromtxt(data_path, delimiter=", ", dtype=str, usecols=(0, 1, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14)),
         columns=feature_names
@@ -265,23 +262,22 @@ def preprocess_for_explainability():
     # Drop missing values denoted as '?'
     df = df.replace("?", np.nan).dropna().reset_index(drop=True)
 
-    for col in ["age", "Capital Gain", "Capital Loss", "Hours per week"]:
+    for col in ["age", "capital_gain", "capital_loss", "hours_per_week"]:
         df[col] = df[col].astype(int)
 
-    # Discretize Age and Hours per week into interpretable bins
-    # df["age"] = pd.cut(df["age"], bins=[16, 35, 90], labels=["Younger", "Older"]).astype(str)
+    # Discretize age and hours_per_week into interpretable bins
     df["age"] = (df["age"] >= 40).astype(int)
-    df["Hours per week"] = pd.cut(
-        x=df["Hours per week"],
+    df["hours_per_week"] = pd.cut(
+        x=df["hours_per_week"],
         bins=[0.9, 25, 39, 40, 55, 100],
         labels=["PartTime", "MidTime", "FullTime", "OverTime", "Excessive"]
     ).astype(str)
 
     # Replace "Husband" and "Wife" values with the unisex "Married"
-    df["Relationship"] = df["Relationship"].replace({"Husband": "Married", "Wife": "Married"})
+    df["relationship"] = df["relationship"].replace({"Husband": "Married", "Wife": "Married"})
 
     # Binary target: 1 for >50K, 0 for <=50K
-    df["label"] = (df["label"] == ">50K").astype(int)
+    df["income"] = (df["income"] == ">50K").astype(int)
 
-    return df.drop(columns=["label"]), df["label"]
+    return df.drop(columns=["income"]), df["income"]
 
